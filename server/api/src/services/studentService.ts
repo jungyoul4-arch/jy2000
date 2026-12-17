@@ -6,7 +6,7 @@ import { cleanPhone, buildNamePhoneSearch } from '../utils/phone';
 
 // 학생 상태와 User.active_flag 매핑
 const ACTIVE_USER_STATUS_CODES = ['STATUS_REGISTER', 'STATUS_ENROLLED'];   // 등록/재원 -> 1
-const INACTIVE_USER_STATUS_CODES = ['STATUS_WITHDRAW', 'STATUS_LOST'];     // 퇴원/이탈 -> 0
+const INACTIVE_USER_STATUS_CODES = ['STATUS_WITHDRAW', 'STATUS_LOST', 'STATUS_STAFF']; // 퇴원/이탈/직원 -> 0
 
 // 둘 중 어디에도 없는 상태(잠재/접촉/상담예약/상담완료/보류)는 기존 값을 그대로 둔다
 function activeFlagForStatus(statusCode?: string | null): number | null {
@@ -670,12 +670,14 @@ export class StudentService {
         data.student_id
       ]);
 
-      // 등록/재원이면 User를 활성(1), 퇴원/이탈이면 비활성(0)으로 맞춘다.
+      // 등록/재원이면 User를 활성(1), 퇴원/이탈/직원이면 비활성(0)으로 맞춘다.
       // 반드시 student_info를 갱신한 "뒤에" 실행할 것.
       // trg_user_active_flag_change 트리거가 User -> student_info 방향으로
       // 동기화하는데, 플래그와 이미 맞는 상태면 건드리지 않도록 돼 있어서
       // 이 순서라야 '등록'/'이탈'이 '재원'/'퇴원'으로 덮어써지지 않는다.
-      // (server/database/fix_user_active_flag_trigger.sql 선행 적용 필요)
+      // '직원'은 트리거가 재원으로 덮어쓰지 않는다.
+      // (server/database/fix_user_active_flag_trigger.sql,
+      //  server/database/fix_user_active_flag_trigger_status_staff.sql 선행 적용 필요)
       const nextActiveFlag = activeFlagForStatus(data.new_status_code);
       if (nextActiveFlag !== null) {
         await connection.query<ResultSetHeader>(

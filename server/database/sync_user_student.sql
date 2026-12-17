@@ -27,7 +27,8 @@ WHERE kind = 2
 
 -- ============================================================
 -- 2. User.active_flag 기준으로 student_info.status_code 동기화
--- active_flag=1 → STATUS_ENROLLED (재원)
+-- active_flag=1 → STATUS_ENROLLED (재원). 직원은 덮어쓰지 않는다.
+-- 1회성 스크립트다. 운영 DB에서 다시 실행하지 말 것.
 -- ============================================================
 UPDATE student_info s
 JOIN User u ON s.student_id = u.user_id
@@ -35,7 +36,7 @@ SET s.status_code = 'STATUS_ENROLLED',
     s.enroll_date = COALESCE(s.enroll_date, CURDATE())
 WHERE u.kind = 2
   AND u.active_flag = 1
-  AND s.status_code != 'STATUS_ENROLLED';
+  AND s.status_code NOT IN ('STATUS_ENROLLED', 'STATUS_STAFF');
 
 -- ============================================================
 -- 트리거 재생성
@@ -135,12 +136,12 @@ FOR EACH ROW
 BEGIN
     IF NEW.kind = 2 AND OLD.active_flag != NEW.active_flag THEN
         IF NEW.active_flag = 1 THEN
-            -- 활성화: 재원으로 변경 (이미 등록/재원이면 건드리지 않음)
+            -- 활성화: 재원으로 변경 (이미 등록/재원/직원이면 건드리지 않음)
             UPDATE student_info
             SET status_code = 'STATUS_ENROLLED',
                 enroll_date = COALESCE(enroll_date, CURDATE())
             WHERE student_id = NEW.user_id
-              AND status_code NOT IN ('STATUS_ENROLLED', 'STATUS_REGISTER');
+              AND status_code NOT IN ('STATUS_ENROLLED', 'STATUS_REGISTER', 'STATUS_STAFF');
         ELSE
             -- 비활성화: 퇴원으로 변경
             UPDATE student_info

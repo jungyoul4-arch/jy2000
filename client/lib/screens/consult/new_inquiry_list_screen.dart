@@ -11,7 +11,7 @@ import 'student_consult_table.dart';
 
 /// 신규생 문의
 ///
-/// 신규생 = 아직 정율학원 학원생이 되지 않은 학생(active_flag=0, 퇴원 아님).
+/// 신규생 = 아직 정율학원 학원생이 되지 않은 학생(active_flag=0, 퇴원·직원 아님).
 /// 목록이 가로를 다 쓰고, 고른 학생의 문의 내역은 팝업으로 뜬다.
 class NewInquiryListScreen extends ConsumerStatefulWidget {
   const NewInquiryListScreen({super.key});

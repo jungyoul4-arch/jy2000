@@ -335,10 +335,12 @@ DELIMITER ;
 -- ============================================================
 -- 트리거 5: User.active_flag 변경 시 student_info.status_code 동기화
 -- 방향: User → student_info (외부에서 active_flag만 바꾸는 경로용)
--- active_flag 1 → STATUS_ENROLLED (재원, 이미 등록/재원이면 건드리지 않음)
+-- active_flag 1 → STATUS_ENROLLED (재원, 이미 등록/재원/직원이면 건드리지 않음)
 -- active_flag 0 → STATUS_WITHDRAW (퇴원, 기존 재원인 경우만)
 -- ※ API가 상태를 바꿀 때는 student_info를 먼저 쓰고 User를 나중에 맞춘다.
 --   이미 플래그와 맞는 상태는 건드리지 않아야 '등록'/'이탈'이 보존된다.
+--   '직원'(STATUS_STAFF)은 재활성화로 재원이 되면 안 되므로 덮어쓰지 않는다.
+--   운영 DB는 fix_user_active_flag_trigger_status_staff.sql 을 적용한다.
 -- ============================================================
 DELIMITER //
 
@@ -348,12 +350,12 @@ FOR EACH ROW
 BEGIN
     IF NEW.kind = 2 AND OLD.active_flag != NEW.active_flag THEN
         IF NEW.active_flag = 1 THEN
-            -- 활성화: 재원으로 변경 (이미 등록/재원이면 건드리지 않음)
+            -- 활성화: 재원으로 변경 (이미 등록/재원/직원이면 건드리지 않음)
             UPDATE student_info
             SET status_code = 'STATUS_ENROLLED',
                 enroll_date = COALESCE(enroll_date, CURDATE())
             WHERE student_id = NEW.user_id
-              AND status_code NOT IN ('STATUS_ENROLLED', 'STATUS_REGISTER');
+              AND status_code NOT IN ('STATUS_ENROLLED', 'STATUS_REGISTER', 'STATUS_STAFF');
         ELSE
             -- 비활성화: 퇴원으로 변경 (기존 재원인 경우만)
             UPDATE student_info

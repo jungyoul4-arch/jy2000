@@ -271,7 +271,9 @@ class _Table extends StatelessWidget {
                   const SizedBox(width: 5),
                   MiniBadge(
                     text: status,
-                    color: s.isEnrolled ? AppTheme.successColor : Colors.grey.shade600,
+                    color: s.isStaff
+                        ? AppTheme.getStatusColor('STATUS_STAFF')
+                        : (s.isEnrolled ? AppTheme.successColor : Colors.grey.shade600),
                   ),
                 ],
               ],
