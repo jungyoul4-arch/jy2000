@@ -25,6 +25,7 @@ class AppTheme {
     'STATUS_WITHDRAW': Color(0xFFFF9800),
     'STATUS_LOST': Color(0xFFF44336),
     'STATUS_DEFERRED': Color(0xFF795548),
+    'STATUS_STAFF': Color(0xFF5C6BC0),
   };
 
   static Color getStatusColor(String statusCode) {

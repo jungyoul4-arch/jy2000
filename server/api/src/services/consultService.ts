@@ -587,12 +587,13 @@ export class ConsultService {
    * 신규생 문의와 상담 관리가 같은 구조를 쓴다 — 학생을 고르면 그 학생의
    * 상담 목록이 뜨고, 거기서 고르면 상세로 간다. 두 화면은 대상만 다르다.
    *
-   * 신규생 : 아직 학원생이 되지 않은 학생. active_flag=0이면서 퇴원이 아닌 쪽.
-   * 기존생 : 재원(active_flag=1) 또는 퇴원(STATUS_WITHDRAW).
+   * 신규생 : 아직 학원생이 되지 않은 학생.
+   *          active_flag=0이면서 퇴원·직원이 아닌 쪽.
+   * 기존생 : 재원(active_flag=1), 퇴원(STATUS_WITHDRAW), 직원(STATUS_STAFF).
    *
-   * active_flag=0에 신규생과 퇴원생이 함께 들어가므로 플래그만으로는
-   * 가를 수 없다. 퇴원은 전원 status_code가 STATUS_WITHDRAW라
-   * (실측 700/700) 이걸 기준으로 삼는다.
+   * active_flag=0에 신규생과 퇴원·직원이 함께 들어가므로 플래그만으로는
+   * 가를 수 없다. 퇴원·직원은 status_code로 가른다.
+   * (퇴원 실측 700/700이 STATUS_WITHDRAW)
    */
   async getConsultStudents(
     scope: 'new' | 'existing',
@@ -607,11 +608,13 @@ export class ConsultService {
     } = {}
   ): Promise<RowDataPacket[]> {
     const sort = options.sort ?? 'recent';
-    const isWithdrawn = "COALESCE(si.status_code, '') = 'STATUS_WITHDRAW'";
+    // 직원은 퇴원과 같이 기존생이다. 신규생 목록에 섞이면 안 된다.
+    const isFormerStudent =
+      "COALESCE(si.status_code, '') IN ('STATUS_WITHDRAW', 'STATUS_STAFF')";
     const scopeCondition =
       scope === 'new'
-        ? `u.active_flag = 0 AND NOT ${isWithdrawn}`
-        : `(u.active_flag = 1 OR ${isWithdrawn})`;
+        ? `u.active_flag = 0 AND NOT (${isFormerStudent})`
+        : `(u.active_flag = 1 OR ${isFormerStudent})`;
 
     const conditions = ['u.kind = 2', scopeCondition];
     const params: unknown[] = [];

@@ -46,7 +46,8 @@ INSERT INTO code_master (code_id, code_group, code_value, code_name, description
 ('STATUS_ENROLLED', 'STATUS', 'ENROLLED', '재원', '현재 수강 중', 6),
 ('STATUS_WITHDRAW', 'STATUS', 'WITHDRAW', '퇴원', '퇴원 완료', 7),
 ('STATUS_LOST', 'STATUS', 'LOST', '이탈', '상담 후 이탈', 8),
-('STATUS_DEFERRED', 'STATUS', 'DEFERRED', '보류', '등록 보류', 9);
+('STATUS_DEFERRED', 'STATUS', 'DEFERRED', '보류', '등록 보류', 9),
+('STATUS_STAFF', 'STATUS', 'STAFF', '직원', '퇴원 후 학원 직원', 10);
 
 -- ============================================================
 -- 5. 세부 상태 (SUB_STATUS)

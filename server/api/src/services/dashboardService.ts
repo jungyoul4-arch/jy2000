@@ -42,12 +42,12 @@ export class DashboardService {
     // Conversion rate (consult_done -> registered)
     const [consultDoneResult] = await pool.query<RowDataPacket[]>(
       `SELECT COUNT(*) as count FROM student_info
-       WHERE status_code IN ('STATUS_CONSULT_DONE', 'STATUS_REGISTER', 'STATUS_ENROLLED', 'STATUS_WITHDRAW', 'STATUS_LOST')`
+       WHERE status_code IN ('STATUS_CONSULT_DONE', 'STATUS_REGISTER', 'STATUS_ENROLLED', 'STATUS_WITHDRAW', 'STATUS_STAFF', 'STATUS_LOST')`
     );
 
     const [convertedResult] = await pool.query<RowDataPacket[]>(
       `SELECT COUNT(*) as count FROM student_info
-       WHERE status_code IN ('STATUS_REGISTER', 'STATUS_ENROLLED', 'STATUS_WITHDRAW')`
+       WHERE status_code IN ('STATUS_REGISTER', 'STATUS_ENROLLED', 'STATUS_WITHDRAW', 'STATUS_STAFF')`
     );
 
     const consultDoneCount = consultDoneResult[0].count || 0;

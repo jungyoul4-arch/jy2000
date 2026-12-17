@@ -6,10 +6,10 @@
 
 /// 학생 목록의 대상 구분
 enum ConsultStudentScope {
-  /// 아직 학원생이 되지 않은 학생 (active_flag=0, 퇴원 아님)
+  /// 아직 학원생이 되지 않은 학생 (active_flag=0, 퇴원·직원 아님)
   newStudent('new', '신규생'),
 
-  /// 재원 또는 퇴원 학생
+  /// 재원, 퇴원, 또는 직원
   existing('existing', '재원·퇴원');
 
   const ConsultStudentScope(this.value, this.label);
@@ -81,9 +81,11 @@ class ConsultStudent {
   bool get hasPlan => nextPlanDate != null;
   bool get isEnrolled => activeFlag == 1;
   bool get isWithdrawn => statusCode == 'STATUS_WITHDRAW';
+  bool get isStaff => statusCode == 'STATUS_STAFF';
 
   /// 목록에 붙는 상태 배지. 신규생은 배지를 달지 않는다(전부 신규생이라 무의미).
   String? get statusLabel {
+    if (isStaff) return '직원';
     if (isEnrolled) return '재원';
     if (isWithdrawn) return '퇴원';
     return null;

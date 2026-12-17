@@ -552,9 +552,10 @@ class _StudentDataSource extends DataTableSource {
     if (index >= students.length) return null;
     final student = students[index];
 
-    // 재원/퇴원 상태에서는 담당TC 표시 안함
-    final isEnrolledOrWithdrawn = student.statusCode == 'STATUS_ENROLLED' ||
-        student.statusCode == 'STATUS_WITHDRAW';
+    // 재원/퇴원/직원 상태에서는 담당TC 표시 안함
+    final hideTc = student.statusCode == 'STATUS_ENROLLED' ||
+        student.statusCode == 'STATUS_WITHDRAW' ||
+        student.statusCode == 'STATUS_STAFF';
 
     return DataRow2(
       onTap: () => onTap(student),
@@ -585,7 +586,7 @@ class _StudentDataSource extends DataTableSource {
             statusName: student.statusName ?? '',
           ),
         ),
-        DataCell(Text(isEnrolledOrWithdrawn ? '-' : (student.tcName ?? '-'))),
+        DataCell(Text(hideTc ? '-' : (student.tcName ?? '-'))),
         DataCell(Text(formatDateTime(student.firstContactDate))),
         DataCell(Text(formatDate(student.registerDate))),
         DataCell(
