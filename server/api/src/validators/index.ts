@@ -754,11 +754,13 @@ export const validateStaffUpdate: ValidationChain[] = [
     .optional()
     .isString()
     .trim(),
+  // 수정에서만 2(학생)를 받는다. 직원이 된 학생을 다시 학생으로 돌려보내는
+  // 길이다. 등록(validateStaffCreate)에는 없다 — 학생은 학생 관리에서 만든다.
   body('kind')
     .optional()
     .isInt()
-    .isIn([1, 3, 5, 6, 7])
-    .withMessage('kind must be 1 (관리자), 3 (선생님), 5 (상담원), 6 (사감), or 7 (일반직원)'),
+    .isIn([1, 2, 3, 5, 6, 7])
+    .withMessage('kind must be 1 (관리자), 2 (학생), 3 (선생님), 5 (상담원), 6 (사감), or 7 (일반직원)'),
   body('email')
     .optional({ nullable: true, checkFalsy: true })
     .isEmail()

@@ -290,12 +290,17 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                         value: null,
                         child: Text('전체'),
                       ),
-                      ...statusCodes.map(
-                        (code) => DropdownMenuItem(
-                          value: code.codeId,
-                          child: Text(code.codeName),
-                        ),
-                      ),
+                      // '직원'은 빼 둔다. 직원이 된 사람은 User.kind가 7로
+                      // 옮겨 가 이 목록에서 빠지므로, 골라 봐야 언제나 0건이다.
+                      // 직원 관리 화면에서 본다.
+                      ...statusCodes
+                          .where((code) => code.codeId != 'STATUS_STAFF')
+                          .map(
+                            (code) => DropdownMenuItem(
+                              value: code.codeId,
+                              child: Text(code.codeName),
+                            ),
+                          ),
                     ],
                     onChanged: (value) {
                       setState(() => _selectedStatus = value);

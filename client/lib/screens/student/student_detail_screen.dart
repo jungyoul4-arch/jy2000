@@ -788,6 +788,14 @@ class StudentDetailScreen extends ConsumerWidget {
                           selectedJonghap == (student.isJonghap == 1 ? 1 : 0)
                       ? null
                       : () async {
+                          // '직원'은 되돌리기가 쉽지 않다. 학생이 아니게 되어
+                          // 학생 관리에서 사라지고, 되돌리려면 직원 관리에서
+                          // 역할을 고쳐야 한다. 한 번 더 묻는다.
+                          if (selectedStatus == 'STATUS_STAFF' &&
+                              !await _confirmStaffChange(context, student)) {
+                            return;
+                          }
+                          if (!context.mounted) return;
                           Navigator.pop(context);
                           await _changeStatus(
                             context,
@@ -806,6 +814,35 @@ class StudentDetailScreen extends ConsumerWidget {
         );
       },
     );
+  }
+
+  /// '직원'으로 바꾸기 전 확인. 확인을 누르면 true.
+  Future<bool> _confirmStaffChange(BuildContext context, Student student) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('직원으로 변경'),
+        content: Text(
+          '${student.studentName}을(를) 학원 직원(일반직원)으로 옮깁니다.\n\n'
+          '• 학생 관리 목록에서 빠집니다\n'
+          '• 직원 관리 목록에 나옵니다\n'
+          '• 상담 이력과 전환율 집계는 그대로 남습니다\n\n'
+          '다시 학생으로 되돌리려면 직원 관리에서 역할을 바꿔야 합니다. '
+          '계속할까요?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('직원으로 변경'),
+          ),
+        ],
+      ),
+    );
+    return ok ?? false;
   }
 
   Future<void> _changeStatus(
@@ -831,6 +868,15 @@ class StudentDetailScreen extends ConsumerWidget {
       ref.read(studentListProvider.notifier).refresh();
 
       if (context.mounted) {
+        // 직원이 되면 더 이상 학생이 아니다. 이 상세 화면은 목록에서 사라진
+        // 사람을 붙들고 있게 되므로 목록으로 돌려보낸다.
+        if (newStatusCode == 'STATUS_STAFF') {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('직원으로 변경했습니다. 직원 관리에서 볼 수 있습니다')),
+          );
+          context.go('/students');
+          return;
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('상태가 변경되었습니다')),
         );

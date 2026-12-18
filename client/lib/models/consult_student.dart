@@ -6,10 +6,10 @@
 
 /// 학생 목록의 대상 구분
 enum ConsultStudentScope {
-  /// 아직 학원생이 되지 않은 학생 (active_flag=0, 퇴원·직원 아님)
+  /// 아직 학원생이 되지 않은 학생 (kind=2, active_flag=0, 퇴원·직원 아님)
   newStudent('new', '신규생'),
 
-  /// 재원, 퇴원, 또는 직원
+  /// 재원, 퇴원, 또는 직원(kind=7로 옮겨 가도 상담 이력은 여기 남는다)
   existing('existing', '재원·퇴원');
 
   const ConsultStudentScope(this.value, this.label);

@@ -52,6 +52,9 @@ String getKindName(int kind) {
   switch (kind) {
     case 1:
       return '관리자';
+    // 2는 직원 목록에 없다. 역할을 '학생'으로 되돌린 직후 응답에만 쓰인다.
+    case 2:
+      return '학생';
     case 3:
       return '선생님';
     case 5:
@@ -72,4 +75,17 @@ const List<Map<String, dynamic>> staffKindOptions = [
   {'kind': 5, 'name': '상담원'},
   {'kind': 6, 'name': '사감'},
   {'kind': 7, 'name': '일반직원'},
+];
+
+// 역할 목록 (직원 수정 시 사용)
+// 맨 끝에 '학생'을 둔다. 학생 상태를 '직원'으로 바꿔 넘어온 사람을 다시
+// 학생으로 돌려보내는 길이다. 등록 쪽에는 두지 않는다 — 학생은 학생
+// 관리에서 만든다.
+const List<Map<String, dynamic>> staffKindEditOptions = [
+  {'kind': 1, 'name': '관리자'},
+  {'kind': 3, 'name': '선생님'},
+  {'kind': 5, 'name': '상담원'},
+  {'kind': 6, 'name': '사감'},
+  {'kind': 7, 'name': '일반직원'},
+  {'kind': 2, 'name': '학생'},
 ];

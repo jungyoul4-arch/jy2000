@@ -5,8 +5,18 @@ import { AppError } from '../middlewares/errorHandler';
 import { cleanPhone, buildNamePhoneSearch } from '../utils/phone';
 
 // 학생 상태와 User.active_flag 매핑
-const ACTIVE_USER_STATUS_CODES = ['STATUS_REGISTER', 'STATUS_ENROLLED'];   // 등록/재원 -> 1
-const INACTIVE_USER_STATUS_CODES = ['STATUS_WITHDRAW', 'STATUS_LOST', 'STATUS_STAFF']; // 퇴원/이탈/직원 -> 0
+const ACTIVE_USER_STATUS_CODES = ['STATUS_REGISTER', 'STATUS_ENROLLED', 'STATUS_STAFF']; // 등록/재원/직원 -> 1
+const INACTIVE_USER_STATUS_CODES = ['STATUS_WITHDRAW', 'STATUS_LOST']; // 퇴원/이탈 -> 0
+
+// User.kind. 1=관리자 2=학생 3=선생님 4=학부모 5=상담원 6=사감 7=일반직원
+const USER_KIND_STUDENT = 2;
+const USER_KIND_STAFF = 7;
+
+// 상태 '직원'은 학생을 그만두고 학원 직원이 된 사람이다. 다른 상태와 달리
+// student_info.status_code 만 바뀌는 게 아니라 User.kind 가 학생(2)에서
+// 일반직원(7)으로 옮겨 간다. 그 결과 학생 관리 목록에서 빠지고 직원 관리
+// 목록(kind IN (1,3,5,6,7))에 나온다.
+const STATUS_STAFF = 'STATUS_STAFF';
 
 // 둘 중 어디에도 없는 상태(잠재/접촉/상담예약/상담완료/보류)는 기존 값을 그대로 둔다
 function activeFlagForStatus(statusCode?: string | null): number | null {
@@ -163,7 +173,11 @@ export class StudentService {
     const order = query.order || 'desc';
 
     // Build WHERE clause
-    const conditions: string[] = ['s.deleted_at IS NULL'];
+    //
+    // kind=2 조건이 학생 관리 목록의 경계다. 상태를 '직원'으로 바꾼 사람은
+    // kind=7 이 되어 여기서 빠지고 직원 관리 목록으로 간다. student_info 행은
+    // 남아 있으므로 조건 없이 student_info 만 보면 학생 목록에 계속 나온다.
+    const conditions: string[] = ['s.deleted_at IS NULL', `u.kind = ${USER_KIND_STUDENT}`];
     const params: any[] = [];
 
     if (query.status_code) {
@@ -670,22 +684,38 @@ export class StudentService {
         data.student_id
       ]);
 
-      // 등록/재원이면 User를 활성(1), 퇴원/이탈/직원이면 비활성(0)으로 맞춘다.
+      // 등록/재원/직원이면 User를 활성(1), 퇴원/이탈이면 비활성(0)으로 맞춘다.
       // 반드시 student_info를 갱신한 "뒤에" 실행할 것.
       // trg_user_active_flag_change 트리거가 User -> student_info 방향으로
       // 동기화하는데, 플래그와 이미 맞는 상태면 건드리지 않도록 돼 있어서
       // 이 순서라야 '등록'/'이탈'이 '재원'/'퇴원'으로 덮어써지지 않는다.
-      // '직원'은 트리거가 재원으로 덮어쓰지 않는다.
       // (server/database/fix_user_active_flag_trigger.sql,
       //  server/database/fix_user_active_flag_trigger_status_staff.sql 선행 적용 필요)
-      const nextActiveFlag = activeFlagForStatus(data.new_status_code);
-      if (nextActiveFlag !== null) {
+      if (data.new_status_code === STATUS_STAFF) {
+        // '직원'은 학생을 그만두는 변경이다. kind 를 일반직원(7)으로 옮기고
+        // active_flag 를 1로 켠다. 이 뒤로 이 사람은 학생 관리 목록(kind=2)에서
+        // 빠지고 직원 관리 목록에 나온다. student_info 행은 지우지 않는다 —
+        // 전환율·상담 이력이 그 행을 보고 집계한다.
+        //
+        // kind 와 active_flag 를 반드시 한 문장에서 바꾼다. 나눠 쓰면 kind 가
+        // 아직 2인 사이에 trg_user_active_flag_change 가 돌아 student_info 를
+        // 건드린다. 한 문장이면 트리거가 보는 NEW.kind 는 7이라 아예 안 돈다.
         await connection.query<ResultSetHeader>(
           `UPDATE User
-           SET active_flag = ?, updated_at = NOW()
-           WHERE user_id = ? AND kind = 2 AND active_flag <> ?`,
-          [nextActiveFlag, data.student_id, nextActiveFlag]
+           SET kind = ?, active_flag = 1, updated_at = NOW()
+           WHERE user_id = ? AND kind = ?`,
+          [USER_KIND_STAFF, data.student_id, USER_KIND_STUDENT]
         );
+      } else {
+        const nextActiveFlag = activeFlagForStatus(data.new_status_code);
+        if (nextActiveFlag !== null) {
+          await connection.query<ResultSetHeader>(
+            `UPDATE User
+             SET active_flag = ?, updated_at = NOW()
+             WHERE user_id = ? AND kind = ? AND active_flag <> ?`,
+            [nextActiveFlag, data.student_id, USER_KIND_STUDENT, nextActiveFlag]
+          );
+        }
       }
 
       // 반 상태(종합/단과). 상태 변경 화면에서 같이 고를 수 있어 함께 받는다.

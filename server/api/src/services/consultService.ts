@@ -587,13 +587,14 @@ export class ConsultService {
    * 신규생 문의와 상담 관리가 같은 구조를 쓴다 — 학생을 고르면 그 학생의
    * 상담 목록이 뜨고, 거기서 고르면 상세로 간다. 두 화면은 대상만 다르다.
    *
-   * 신규생 : 아직 학원생이 되지 않은 학생.
-   *          active_flag=0이면서 퇴원·직원이 아닌 쪽.
-   * 기존생 : 재원(active_flag=1), 퇴원(STATUS_WITHDRAW), 직원(STATUS_STAFF).
+   * 신규생 : 아직 학원생이 되지 않은 학생. active_flag=0이면서 퇴원이 아닌 쪽.
+   * 기존생 : 재원(active_flag=1), 퇴원(STATUS_WITHDRAW).
    *
-   * active_flag=0에 신규생과 퇴원·직원이 함께 들어가므로 플래그만으로는
-   * 가를 수 없다. 퇴원·직원은 status_code로 가른다.
-   * (퇴원 실측 700/700이 STATUS_WITHDRAW)
+   * 둘 다 kind=2(학생)만 본다. 상태를 '직원'으로 바꾼 사람은 kind=7이 되어
+   * 양쪽 모두에서 빠진다 — 학생이 아니므로 상담 대상도 아니다.
+   *
+   * active_flag=0에 신규생과 퇴원이 함께 들어가므로 플래그만으로는 가를 수
+   * 없다. 퇴원은 status_code로 가른다. (퇴원 실측 700/700이 STATUS_WITHDRAW)
    */
   async getConsultStudents(
     scope: 'new' | 'existing',
@@ -608,9 +609,12 @@ export class ConsultService {
     } = {}
   ): Promise<RowDataPacket[]> {
     const sort = options.sort ?? 'recent';
-    // 직원은 퇴원과 같이 기존생이다. 신규생 목록에 섞이면 안 된다.
-    const isFormerStudent =
-      "COALESCE(si.status_code, '') IN ('STATUS_WITHDRAW', 'STATUS_STAFF')";
+    // 직원은 학생이 아니므로 두 목록 어디에도 넣지 않는다. 상태를 '직원'으로
+    // 바꾸면 User.kind 가 7(일반직원)로 옮겨 가므로 아래 kind=2 조건 하나로
+    // 빠진다. status_code 로 가려낼 몫은 퇴원만 남는다 — 퇴원은 kind=2,
+    // active_flag=0 이라 그냥 두면 신규생과 섞인다.
+    // (퇴원 실측 700/700이 STATUS_WITHDRAW)
+    const isFormerStudent = "COALESCE(si.status_code, '') = 'STATUS_WITHDRAW'";
     const scopeCondition =
       scope === 'new'
         ? `u.active_flag = 0 AND NOT (${isFormerStudent})`

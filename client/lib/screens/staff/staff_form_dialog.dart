@@ -46,8 +46,40 @@ class _StaffFormDialogState extends ConsumerState<StaffFormDialog> {
     super.dispose();
   }
 
+  /// 역할을 '학생'으로 되돌리기 전 확인. 확인을 누르면 true.
+  Future<bool> _confirmStudentChange() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('학생으로 변경'),
+        content: Text(
+          '${_nameController.text.trim()}을(를) 학생으로 되돌립니다.\n\n'
+          '• 직원 관리 목록에서 빠집니다\n'
+          '• 학생 관리 목록에 나옵니다\n'
+          '• 재직 중이면 상태가 \'재원\'이 됩니다\n\n'
+          '계속할까요?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('학생으로 변경'),
+          ),
+        ],
+      ),
+    );
+    return ok ?? false;
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+
+    // '학생'은 직원이 아니게 되는 변경이라 한 번 더 묻는다.
+    final becomesStudent = isEditMode && _selectedKind == 2;
+    if (becomesStudent && !await _confirmStudentChange()) return;
 
     setState(() => _isLoading = true);
 
@@ -69,7 +101,11 @@ class _StaffFormDialogState extends ConsumerState<StaffFormDialog> {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(isEditMode ? '직원 정보가 수정되었습니다.' : '직원이 등록되었습니다.'),
+            content: Text(becomesStudent
+                ? '학생으로 변경했습니다. 학생 관리에서 볼 수 있습니다.'
+                : isEditMode
+                    ? '직원 정보가 수정되었습니다.'
+                    : '직원이 등록되었습니다.'),
           ),
         );
         widget.onSuccess?.call();
@@ -144,7 +180,9 @@ class _StaffFormDialogState extends ConsumerState<StaffFormDialog> {
                 decoration: const InputDecoration(
                   labelText: '역할 *',
                 ),
-                items: staffKindOptions.map((option) {
+                // 수정에서만 '학생'을 고를 수 있다. 등록 목록에는 없다.
+                items: (isEditMode ? staffKindEditOptions : staffKindOptions)
+                    .map((option) {
                   return DropdownMenuItem<int>(
                     value: option['kind'] as int,
                     child: Text(option['name'] as String),
